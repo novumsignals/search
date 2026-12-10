@@ -2,7 +2,13 @@
 
 All notable changes to the clients in this repository. Versions follow [SemVer](https://semver.org).
 
-## 0.1.0 (unreleased)
+## 0.1.1 (npm: `novum-search`, `novum-search-mcp`)
+
+- First npm release through GitHub Actions trusted publishing, with provenance. No code changes since 0.1.0.
+
+## 0.1.0
+
+On npm since 2026-12-10; the Python package `novum-search` starts at 0.1.0 on PyPI.
 
 First public release.
 

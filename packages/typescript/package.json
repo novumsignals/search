@@ -1,6 +1,6 @@
 {
   "name": "novum-search",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "TypeScript client and CLI for Novum Search, the search engine for the newest websites on the internet.",
   "keywords": ["search", "search-api", "web-search", "new-websites", "startups", "ai-agents", "cli", "novum-search"],
   "homepage": "https://novumsearch.com",

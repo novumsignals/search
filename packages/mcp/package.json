@@ -1,6 +1,6 @@
 {
   "name": "novum-search-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local MCP server (stdio) for Novum Search, the search engine for the newest websites on the internet.",
   "mcpName": "com.novumsearch/search",
   "keywords": ["mcp", "mcp-server", "model-context-protocol", "search", "web-search", "ai-agents", "novum-search"],
@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
-    "novum-search": "^0.1.0",
+    "novum-search": "^0.1.1",
     "zod": "^4.2.0"
   },
   "devDependencies": {

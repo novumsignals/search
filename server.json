@@ -5,7 +5,7 @@
   "description": "Search the newest websites on the internet: new products, startups, businesses and dev tools.",
   "websiteUrl": "https://novumsearch.com",
   "repository": { "url": "https://github.com/novumsignals/search", "source": "github", "subfolder": "packages/mcp" },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "icons": [{ "src": "https://raw.githubusercontent.com/novumsignals/search/main/assets/icon.png", "mimeType": "image/png", "sizes": ["512x512"] }],
   "remotes": [
     { "type": "streamable-http", "url": "https://novumsearch.com/mcp" },
@@ -15,7 +15,7 @@
     {
       "registryType": "npm",
       "identifier": "novum-search-mcp",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "transport": { "type": "stdio" }
     }
   ]
