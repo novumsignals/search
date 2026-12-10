@@ -1,0 +1,12 @@
+{
+  "name": "novum-search",
+  "interface": { "displayName": "Novum Search" },
+  "plugins": [
+    {
+      "name": "novum-search",
+      "source": { "source": "local", "path": "./plugins/openai" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

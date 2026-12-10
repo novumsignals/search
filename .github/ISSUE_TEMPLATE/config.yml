@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/novumsignals/search/security/advisories/new
+    about: Report privately, not as a public issue.
+  - name: Remove my website from the index
+    url: https://novumsearch.com/search/terms
+    about: See the terms for how to contact us.

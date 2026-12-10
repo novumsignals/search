@@ -1,0 +1,36 @@
+{
+  "name": "novum-search-mcp",
+  "version": "0.1.0",
+  "description": "Local MCP server (stdio) for Novum Search, the search engine for the newest websites on the internet.",
+  "mcpName": "com.novumsearch/search",
+  "keywords": ["mcp", "mcp-server", "model-context-protocol", "search", "web-search", "ai-agents", "novum-search"],
+  "homepage": "https://novumsearch.com",
+  "repository": { "type": "git", "url": "git+https://github.com/novumsignals/search.git", "directory": "packages/mcp" },
+  "bugs": "https://github.com/novumsignals/search/issues",
+  "license": "MIT",
+  "author": "Novum Signals",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }, "./package.json": "./package.json" },
+  "bin": { "novum-search-mcp": "dist/bin.js" },
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
+    "novum-search": "^0.1.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsup": "^8.3.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

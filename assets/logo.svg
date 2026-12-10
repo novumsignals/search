@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" fill="none" role="img" aria-label="Novum Search">
+  <g stroke="#0A0D13" stroke-width="7" stroke-linecap="round">
+    <line x1="16" y1="38" x2="16" y2="62"/><line x1="27" y1="28" x2="27" y2="72"/><line x1="38" y1="16" x2="38" y2="84"/>
+    <line x1="60" y1="20" x2="60" y2="80"/><line x1="71" y1="32" x2="71" y2="68"/><line x1="82" y1="40" x2="82" y2="60"/>
+  </g>
+  <line x1="49" y1="10" x2="49" y2="90" stroke="#0B9E62" stroke-width="7" stroke-linecap="round"/>
+</svg>

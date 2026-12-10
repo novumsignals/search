@@ -1,0 +1,60 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "novum-search"
+dynamic = ["version"]
+description = "Python client for Novum Search, the search engine for the newest websites on the internet."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "Novum Signals" }]
+keywords = ["search", "search-api", "web-search", "new-websites", "startups", "ai-agents", "novum-search"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+  "Typing :: Typed",
+]
+dependencies = ["httpx>=0.25,<1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.6", "mypy>=1.10", "build>=1.2", "twine>=5"]
+
+[project.urls]
+Homepage = "https://novumsearch.com"
+Documentation = "https://github.com/novumsignals/search/tree/main/packages/python"
+Repository = "https://github.com/novumsignals/search"
+Issues = "https://github.com/novumsignals/search/issues"
+Changelog = "https://github.com/novumsignals/search/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/novum_search/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/novum_search"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "LICENSE", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+markers = ["live: calls the real API (set NOVUM_SEARCH_LIVE=1)"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["UP006", "UP007", "UP035", "UP045"]
+
+[tool.mypy]
+python_version = "3.9"
+strict = true
+files = ["src"]

@@ -1,0 +1,42 @@
+# Publishes novum-search and/or novum-search-mcp to npm with trusted publishing (OIDC, provenance; no token).
+# Manual only. Configure once per package on npmjs.com → Settings → Trusted publishing → GitHub Actions
+# (owner novumsignals, repo search, workflow release-npm.yml, environment npm).
+name: Release npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Package to publish"
+        type: choice
+        options: [novum-search, novum-search-mcp]
+        required: true
+      confirm_version:
+        description: "Version being released (must match package.json)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest   # trusted publishing needs npm >= 11.5.1
+      - run: npm ci
+      - run: npm run build -w novum-search && npm run build -w novum-search-mcp
+      - run: npm test -w ${{ inputs.package }}
+      - name: Version check
+        run: |
+          v=$(node -p "require('./packages/' + ('${{ inputs.package }}' === 'novum-search' ? 'typescript' : 'mcp') + '/package.json').version")
+          test "$v" = "${{ inputs.confirm_version }}" || { echo "version $v != input"; exit 1; }
+      - run: npm publish -w ${{ inputs.package }} --provenance --access public

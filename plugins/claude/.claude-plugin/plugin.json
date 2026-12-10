@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "novum-search",
+  "displayName": "Novum Search",
+  "version": "0.1.0",
+  "description": "Search the newest websites on the internet: newly launched products, startups, businesses and developer tools, by meaning, with discovery-date and location filters. Hosted MCP server; sign in with a free Novum Search account.",
+  "author": { "name": "Novum Signals", "url": "https://novumsearch.com" },
+  "homepage": "https://novumsearch.com",
+  "repository": "https://github.com/novumsignals/search",
+  "license": "MIT",
+  "keywords": ["search", "web-search", "new-websites", "startups", "competitors", "market-research", "mcp"],
+  "icon": "./icon.png",
+  "documentationUrl": "https://github.com/novumsignals/search/blob/main/docs/mcp.md",
+  "supportUrl": "https://github.com/novumsignals/search/issues",
+  "privacyPolicyUrl": "https://novumsearch.com/search/privacy",
+  "termsOfServiceUrl": "https://novumsearch.com/search/terms",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

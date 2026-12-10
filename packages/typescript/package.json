@@ -1,0 +1,39 @@
+{
+  "name": "novum-search",
+  "version": "0.1.0",
+  "description": "TypeScript client and CLI for Novum Search, the search engine for the newest websites on the internet.",
+  "keywords": ["search", "search-api", "web-search", "new-websites", "startups", "ai-agents", "cli", "novum-search"],
+  "homepage": "https://novumsearch.com",
+  "repository": { "type": "git", "url": "git+https://github.com/novumsignals/search.git", "directory": "packages/typescript" },
+  "bugs": "https://github.com/novumsignals/search/issues",
+  "license": "MIT",
+  "author": "Novum Signals",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+      "require": { "types": "./dist/index.d.cts", "default": "./dist/index.cjs" }
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": { "novum-search": "dist/bin.js" },
+  "files": ["dist", "README.md", "LICENSE"],
+  "sideEffects": false,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:live": "NOVUM_SEARCH_LIVE=1 vitest run test/live.test.ts",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsup": "^8.3.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

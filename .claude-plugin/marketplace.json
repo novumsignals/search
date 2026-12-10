@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "novum-search",
+  "owner": { "name": "Novum Signals", "url": "https://novumsearch.com" },
+  "description": "Novum Search plugins: search the newest websites on the internet from Claude.",
+  "plugins": [
+    {
+      "name": "novum-search",
+      "source": "./plugins/claude",
+      "description": "Search newly discovered websites, products, startups and developer tools. Hosted MCP + skills.",
+      "category": "search",
+      "homepage": "https://novumsearch.com"
+    }
+  ]
+}

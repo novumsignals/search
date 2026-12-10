@@ -1,0 +1,407 @@
+openapi: 3.1.0
+info:
+  title: Novum Search API
+  version: "2026-12-09"
+  summary: Search the newest websites on the internet.
+  description: |
+    Public, read-only HTTP API of [Novum Search](https://novumsearch.com): a search engine over websites discovered
+    shortly after they appear (through newly issued TLS certificates), each read and summarised by AI.
+
+    - Try it without a key: anonymous callers are rate-limited per IP address (see `429`). An API key
+      (`Authorization: Bearer nsk_…`, created at https://novumsearch.com/search/account) switches to the limits of
+      the account, including a monthly limit (`402` when it is reached); a bad key is refused with `401`. Details in
+      docs/authentication.md.
+    - Depending on your access, websites discovered in the last 30 days can be left out of the results; `hidden`
+      says how many, and the detail of such a website is `locked`.
+    - At most 10 results per request and 100 per query (`offset` + `limit` ≤ 100).
+    - `discovered_at` is when Novum Search first saw a website, `registered_at` the domain's registration date (RDAP).
+      Neither is a confirmed launch date.
+    - Summaries and facts are produced automatically and are not verified by a person.
+    - Server-side use only: the API sends no CORS headers.
+
+    Use of the API is subject to the [terms](https://novumsearch.com/search/terms) and the
+    [privacy policy](https://novumsearch.com/search/privacy).
+  license:
+    name: MIT (this description and the client libraries; not the service)
+    url: https://github.com/novumsignals/search/blob/main/LICENSE
+  contact:
+    name: Novum Search
+    url: https://github.com/novumsignals/search/issues
+servers:
+  - url: https://novumsearch.com
+# Optional: anonymous (per-IP limits) or an API key (the account's limits). The empty object = no auth.
+security:
+  - {}
+  - apiKey: []
+tags:
+  - name: search
+  - name: websites
+paths:
+  /api/public/search:
+    get:
+      operationId: search
+      tags: [search]
+      summary: Search by meaning
+      description: |
+        Free-text search ranked by semantic similarity. A city or country named in `q` ("vegan bakery in Vienna")
+        restricts results to that place (`location` in the response) unless `anywhere=1`. A `q` that is a domain
+        ("linear.app") returns websites similar to it (`similar` in the response).
+      parameters:
+        - $ref: "#/components/parameters/q"
+        - name: anywhere
+          in: query
+          description: "`1` ignores a place named in the query."
+          schema: { type: string, enum: ["1"] }
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: One page of results.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SearchResponse" }
+              example:
+                q: new robotics companies
+                results:
+                  - domain: chinarobotics.io
+                    name: China Robotics
+                    summary: China Robotics provides independent intelligence on China's robotics and drone industries, connecting technology, business, and policy to inform strategic decisions.
+                    discovered_at: "2026-10-07T21:05:15.130000+00:00"
+                    registered_at: "2026-04-25T02:50:13+00:00"
+                    similarity: 0.603
+                offset: 0
+                location: null
+                total: { value: 5500, exact: false }
+                similar: null
+                next_offset: 10
+                took_ms: 1237
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/QuotaExceeded" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/public/search-advanced:
+    get:
+      operationId: searchWithFilters
+      tags: [search]
+      summary: Search with filters, or list the newest matches
+      description: |
+        The same search narrowed by filters. With `q`, results are ranked by similarity to the text (a place named in
+        `q` is NOT detected here; use `loc`). Without `q`, every website matching the filters is listed, newest
+        discovered first, with an exact `total`. At least one of `q` or a filter is required. Multi-value filters may
+        be repeated (`tech=Shopify&tech=Klaviyo`) or comma-joined, at most 10 values each.
+      parameters:
+        - name: q
+          in: query
+          description: Optional text (3–200 characters).
+          schema: { type: string, maxLength: 200 }
+        - name: disc
+          in: query
+          description: First seen by Novum Search within this window.
+          schema: { type: string, enum: ["1d", "7d", "30d", "90d"] }
+        - name: age
+          in: query
+          description: Domain registered within this window, or `1y+` for older than a year.
+          schema: { type: string, enum: ["7d", "30d", "90d", "1y", "1y+"] }
+        - name: loc
+          in: query
+          description: "`country:<ISO code>` (`country:de`) or `city:<English name>` (`city:Vienna`). See `/api/public/search-facet?field=loc`."
+          schema: { type: string, examples: ["country:de", "city:Vienna"] }
+        - name: tech
+          in: query
+          description: Detected technology the website uses, exact name (`Shopify`, `Next.js`). See `/api/public/search-facet?field=tech`.
+          schema: { type: array, items: { type: string } }
+          style: form
+          explode: true
+        - name: tech_x
+          in: query
+          description: Technology the website does not use.
+          schema: { type: array, items: { type: string } }
+          style: form
+          explode: true
+        - name: page
+          in: query
+          description: Internal path the website has (`pricing`, `careers`, `blog/*`).
+          schema: { type: array, items: { type: string } }
+          style: form
+          explode: true
+        - name: page_x
+          in: query
+          description: Internal path the website does not have.
+          schema: { type: array, items: { type: string } }
+          style: form
+          explode: true
+        - name: link
+          in: query
+          description: Root domain the website links to (`shopify.com`).
+          schema: { type: array, items: { type: string } }
+          style: form
+          explode: true
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: One page of results; `filters` lists what was applied.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SearchResponse"
+                  - type: object
+                    properties:
+                      filters:
+                        type: array
+                        items: { type: string }
+                        examples: [["discovered in the last 30 days", "in Germany"]]
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/QuotaExceeded" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/public/search-detail:
+    get:
+      operationId: getWebsite
+      tags: [websites]
+      summary: What Novum Search knows about one website
+      description: Only for websites search would return; no contact details, scores or vectors.
+      parameters:
+        - name: domain
+          in: query
+          required: true
+          schema: { type: string, maxLength: 253, examples: ["aicodingtools.dev"] }
+      responses:
+        "200":
+          description: The website.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Website" }
+        "404":
+          description: Not in the index, or hidden (parked, placeholder, not a business site).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: Not found }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/QuotaExceeded" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/public/search-facet:
+    get:
+      operationId: filterValues
+      tags: [search]
+      summary: Valid filter values by prefix
+      parameters:
+        - name: field
+          in: query
+          required: true
+          schema: { type: string, enum: [tech, loc, page, link] }
+        - name: q
+          in: query
+          description: Prefix (`tech` also matches inside names).
+          schema: { type: string }
+      responses:
+        "200":
+          description: Up to 8 values.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [values]
+                properties:
+                  values:
+                    type: array
+                    items:
+                      type: object
+                      required: [value, label]
+                      properties:
+                        value: { type: string, description: Pass this as the filter value. }
+                        label: { type: string }
+                        count: { type: [integer, "null"], description: Indexed websites with this value. }
+                        kind: { type: string, description: "`loc` only: `country` or `city`." }
+              example: { values: [{ value: Next.js, label: Next.js, count: 218167 }, { value: NextAuth.js, label: NextAuth.js, count: 2872 }] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+components:
+  parameters:
+    q:
+      name: q
+      in: query
+      required: true
+      description: What to find, in plain language (3–200 characters), or a domain for similar websites.
+      schema: { type: string, minLength: 3, maxLength: 200, examples: ["AI coding tools", "vegan bakery in Vienna", "linear.app"] }
+    offset:
+      name: offset
+      in: query
+      description: Results to skip. Use `next_offset` of the previous page.
+      schema: { type: integer, minimum: 0, maximum: 99, default: 0 }
+    limit:
+      name: limit
+      in: query
+      description: Results per page. Values above 10 are rejected with 400.
+      schema: { type: integer, minimum: 1, maximum: 10, default: 10 }
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      description: |
+        Optional API key `nsk_…` from https://novumsearch.com/search/account (also accepted as an `X-API-Key` header).
+        Gives the account's own rate limits and monthly limit instead of the per-IP limits; the endpoints and
+        responses are the same.
+  responses:
+    Unauthorized:
+      description: The API key sent is unknown or revoked. Requests without a key are not affected.
+      headers:
+        WWW-Authenticate:
+          schema: { type: string }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: "Invalid or revoked API key. Create one at https://novumsearch.com/search/account" }
+    QuotaExceeded:
+      description: The account's monthly limit is reached (only requests with an API key are counted).
+      headers:
+        X-Quota-Reset:
+          schema: { type: string, format: date-time }
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Error"
+              - type: object
+                properties:
+                  code: { type: string, enum: [quota_exceeded] }
+                  quota: { $ref: "#/components/schemas/Quota" }
+                  upgrade_url: { type: string, format: uri }
+          example:
+            error: "Monthly limit reached (100 of 100). It resets on 2027-01-01."
+            code: quota_exceeded
+            quota: { used: 100, limit: 100, remaining: 0, resets_at: "2027-01-01T00:00:00+00:00" }
+    BadRequest:
+      description: Invalid request (text under 3 characters, `limit` above 10, unknown filter field...).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: Type at least 3 characters }
+    RateLimited:
+      description: |
+        Too many requests from your network (per minute / hour / day), or the service is busy. `Retry-After` says how
+        many seconds to wait when known. A proxy in front of the API may answer 429 with an HTML body.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/Error"
+              - type: object
+                properties:
+                  retry_after: { type: integer }
+          example: { error: Too many searches from your network. Please wait a moment and try again., retry_after: 42 }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    SearchResult:
+      type: object
+      required: [domain, name, summary]
+      properties:
+        domain: { type: string }
+        name: { type: string, description: "Company, brand or page title." }
+        summary: { type: string, description: One-line automated summary of the website. }
+        discovered_at: { type: [string, "null"], format: date-time, description: When Novum Search first saw the website. }
+        registered_at: { type: [string, "null"], format: date-time, description: "Domain registration date (RDAP), when known." }
+        similarity: { type: [number, "null"], description: Cosine similarity to the query (absent for filter-only lists). }
+    SearchResponse:
+      type: object
+      required: [q, results, offset, next_offset]
+      properties:
+        q: { type: string, description: The query as searched (normalised). }
+        results: { type: array, items: { $ref: "#/components/schemas/SearchResult" } }
+        offset: { type: integer }
+        next_offset: { type: [integer, "null"], description: Offset of the next page; null on the last page. }
+        total:
+          type: [object, "null"]
+          properties:
+            value: { type: integer }
+            exact: { type: boolean, description: false = an estimate. }
+        location:
+          type: [object, "null"]
+          description: A place detected in `q`.
+          properties:
+            type: { type: string, enum: [city, country] }
+            label: { type: string }
+            fallback: { type: boolean, description: "true = nothing there, results are from everywhere." }
+        similar:
+          type: [object, "null"]
+          description: Set when `q` was a domain.
+          properties:
+            domain: { type: string }
+            name: { type: string }
+            failed: { type: boolean, description: true = the website could not be read; no results. }
+        took_ms: { type: integer }
+        hidden: { $ref: "#/components/schemas/Hidden" }
+    Hidden:
+      type: [object, "null"]
+      description: |
+        Websites discovered in the last `newer_than_days` days that matched but were left out for your access.
+        `null` when none were.
+      properties:
+        count: { type: integer }
+        newer_than_days: { type: integer }
+        upgrade_url: { type: string, format: uri }
+        message: { type: [string, "null"], description: A sentence to show the user; null when count is 0. }
+    Quota:
+      type: object
+      properties:
+        used: { type: number, description: Searches used this period (a website detail counts 0.2). }
+        limit: { type: integer }
+        remaining: { type: number }
+        resets_at: { type: string, format: date-time }
+    Website:
+      type: object
+      required: [domain, name]
+      description: Only fields with a value are present.
+      properties:
+        domain: { type: string }
+        name: { type: string }
+        title: { type: string }
+        meta_description: { type: string }
+        summary: { type: string }
+        products_or_services: { type: string }
+        target_customers: { type: string }
+        main_category: { type: string }
+        category: { type: string }
+        primary_niche: { type: string }
+        industry: { type: string }
+        segment: { type: string }
+        business_type: { type: string }
+        types: { type: array, items: { type: string } }
+        tags: { type: array, items: { type: string } }
+        lang: { type: string }
+        geo_country: { type: string }
+        geo_state: { type: string }
+        geo_city: { type: string }
+        technologies: { type: array, items: { type: string } }
+        cms: {}
+        ecommerce: {}
+        analytics: {}
+        cdn: {}
+        hosting: {}
+        js_frameworks: {}
+        linked_accounts: {}
+        internal_path_patterns: { type: array, items: { type: string } }
+        external_link_urls: { type: array, items: { type: string } }
+        links: { type: array, items: { type: string }, description: "Notable links found: Privacy policy, Terms, Online booking..." }
+        final_url: { type: string }
+        screenshot_url: { type: [string, "null"] }
+        discovered_at: { type: [string, "null"], format: date-time }
+        registered_at: { type: [string, "null"], format: date-time }
+        analyzed_at: { type: [string, "null"], format: date-time }
+        locked:
+          type: boolean
+          description: |
+            true = a website discovered in the last 30 days that your access leaves out: only `domain`, `name`,
+            `discovered_at`, `upgrade_url` and `message` are present.
+        upgrade_url: { type: string, format: uri }
+        message: { type: string }

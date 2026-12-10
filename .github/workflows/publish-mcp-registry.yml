@@ -1,0 +1,23 @@
+# Publishes server.json to the official MCP Registry (registry.modelcontextprotocol.io) under the domain namespace
+# com.novumsearch. Manual only; run after novum-search-mcp of the same version is on npm.
+# One-time: create an Ed25519 key, serve `v=MCPv1; k=ed25519; p=<public key>` at
+# https://novumsearch.com/.well-known/mcp-registry-auth, store the private key (hex) as secret MCP_REGISTRY_PRIVATE_KEY.
+name: Publish to MCP Registry
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: mcp-registry
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install mcp-publisher
+        run: |
+          curl -sL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+      - run: ./mcp-publisher login http --domain novumsearch.com --private-key "${{ secrets.MCP_REGISTRY_PRIVATE_KEY }}"
+      - run: ./mcp-publisher publish

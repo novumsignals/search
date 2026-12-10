@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "novum-search": {
+      "url": "https://novumsearch.com/mcp/oauth",
+      "extensions": { "com.openai": { "auth": { "type": "oauth" } } }
+    }
+  }
+}

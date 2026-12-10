@@ -1,0 +1,22 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage/
+.DS_Store
+.env
+.env.*
+*.log
+*.csv
+!examples/**/*.csv
+
+# local notes kept out of the public repo (plugin directory submissions)
+.private/

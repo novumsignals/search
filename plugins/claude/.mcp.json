@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "novum-search": {
+      "type": "http",
+      "url": "https://novumsearch.com/mcp/oauth"
+    }
+  }
+}

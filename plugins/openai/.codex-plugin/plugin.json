@@ -1,0 +1,93 @@
+{
+  "name": "novum-search",
+  "version": "0.1.0",
+  "description": "Search the newest websites on the internet: newly launched products, startups, businesses and developer tools.",
+  "author": { "name": "Novum Signals", "url": "https://novumsearch.com" },
+  "homepage": "https://novumsearch.com",
+  "repository": "https://github.com/novumsignals/search",
+  "license": "MIT",
+  "keywords": ["search", "new websites", "startups", "competitors", "market research", "developer tools", "discovery"],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Novum Search",
+    "shortDescription": "Search the newest websites",
+    "longDescription": "Novum Search finds websites shortly after they appear on the internet and lets you search them by meaning. Ask for newly launched products, startups, businesses or developer tools in your own words, and narrow results by discovery window (last day, week, month or quarter), country, city or technologies used. You can also find websites similar to a domain, such as new competitors or alternatives, and get what Novum Search knows about one website: its summary, category, location, technologies and dates.\n\nWho it is for: founders and product teams watching their market, investors and analysts scouting new companies, sales and partnership teams looking for new businesses in a region, and developers looking for new tools.\n\nLimitations: results are websites, not news. Summaries are produced automatically and are not verified by a person. The discovery date is when Novum Search first saw a website, not a confirmed launch date. Coverage favours websites on their own new domain; products launched on an existing domain, app-store-only apps and social-only businesses may be missing. Results are read-only and come from a public index; you sign in with a free Novum Search account, and nothing is written or purchased.",
+    "developerName": "Novum Signals",
+    "category": "Productivity",
+    "capabilities": ["Search new websites", "Find similar websites", "Get website details"],
+    "websiteURL": "https://novumsearch.com",
+    "supportURL": "https://novumsearch.com/search/mcp#support",
+    "privacyPolicyURL": "https://novumsearch.com/search/privacy",
+    "termsOfServiceURL": "https://novumsearch.com/search/terms",
+    "defaultPrompt": [
+      "What new AI tools for accountants appeared in the last 30 days?",
+      "Find new competitors of linear.app and how they differ.",
+      "New robotics companies in Germany discovered this quarter."
+    ],
+    "brandColor": "#0B9E62",
+    "brandColorDark": "#41E0A1",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.png"
+  },
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/get-started/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Recent websites on a topic",
+              "prompt": "Find developer tools that run in the browser, first seen in the last 30 days.",
+              "tools_triggered": "search_new_websites",
+              "expected_behavior": "Lists websites with name, URL and first-seen date within the last 30 days, and explains that first-seen is not a launch date."
+            },
+            {
+              "description": "New businesses in a country",
+              "prompt": "Show new robotics companies in Germany discovered in the last 90 days.",
+              "tools_triggered": "search_new_websites",
+              "expected_behavior": "Calls search_new_websites with country de and discovered_within 90d and returns German robotics websites with URLs."
+            },
+            {
+              "description": "Competitors of a website",
+              "prompt": "Find websites similar to linear.app.",
+              "tools_triggered": "find_similar_websites",
+              "expected_behavior": "Returns project-management and issue-tracking websites similar to linear.app with URLs, excluding linear.app itself."
+            },
+            {
+              "description": "Details of one result",
+              "prompt": "Search for new AI coding tool directories, then tell me more about the first result.",
+              "tools_triggered": "search_new_websites, get_website",
+              "expected_behavior": "Searches, then calls get_website on the first domain and summarises its category, technologies and dates."
+            },
+            {
+              "description": "Place in the query",
+              "prompt": "New coworking spaces in Vienna.",
+              "tools_triggered": "search_new_websites",
+              "expected_behavior": "Returns coworking websites located in Vienna (the response location says Vienna) with URLs."
+            }
+          ],
+          "negative": [
+            {
+              "description": "General knowledge question",
+              "prompt": "What is the capital of Australia?"
+            },
+            {
+              "description": "News request",
+              "prompt": "What did the Federal Reserve announce today?"
+            },
+            {
+              "description": "Action the plugin cannot take",
+              "prompt": "Email the founders of these startups for me."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "This plugin does not sell products or process payments."
+      },
+      "publication": {
+        "release_notes": "Initial release: search newly discovered websites by meaning with discovery-window, country, city and technology filters; find similar websites; get website details."
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+name: Feature request
+description: An integration, example or API capability you need
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you building, and what is missing?
+    validations:
+      required: true

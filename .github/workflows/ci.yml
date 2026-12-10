@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python ${{ matrix.python }}
+    # ubuntu-24.04: setup-python has no 3.9 build for newer images
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.11", "3.13"]
+    defaults:
+      run:
+        working-directory: packages/python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e '.[dev]'
+      - run: ruff check . && ruff format --check .
+      - run: mypy
+      - run: pytest -q
+      - run: python -m build && twine check dist/*
+
+  typescript:
+    name: TypeScript + CLI (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck -w novum-search
+      - run: npm test -w novum-search
+      - run: npm run build -w novum-search
+      - name: CLI smoke test
+        run: |
+          node packages/typescript/dist/bin.js --help
+          node packages/typescript/dist/bin.js --version
+          node -e "require('./packages/typescript/dist/index.cjs')"
+          node --input-type=module -e "import('./packages/typescript/dist/index.js').then(m => { if (!m.Novum) process.exit(1) })"
+      - run: npm pack --dry-run -w novum-search
+
+  mcp:
+    name: MCP adapter + server.json
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w novum-search && npm run build -w novum-search-mcp
+      - run: npm run typecheck -w novum-search-mcp
+      - run: npm test -w novum-search-mcp
+      - name: server.json matches package.json and the registry schema
+        run: |
+          node -e "
+            const s=require('./server.json'), p=require('./packages/mcp/package.json');
+            if (s.name!==p.mcpName) throw new Error('server.json name != mcpName');
+            if (s.packages[0].version!==p.version || s.version!==p.version) throw new Error('version mismatch');
+            if (s.description.length>100) throw new Error('description > 100 chars');"
+          pip install jsonschema
+          curl -sfL "$(jq -r '."$schema"' server.json)" -o /tmp/server.schema.json
+          python -c "import json,jsonschema; jsonschema.validate(json.load(open('server.json')), json.load(open('/tmp/server.schema.json'))); print('server.json valid')"
+
+  plugins:
+    name: Plugins, skills, docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-skills-sync.mjs
+      - run: node scripts/validate-openai-plugin.mjs
+      - run: node scripts/check-docs.mjs
+      - name: Claude plugin + marketplace (official validator)
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin validate --strict --profile directory plugins/claude
+          claude plugin validate --strict .
+          claude plugin validate --strict skills
+      - name: OpenAPI lint
+        run: npx --yes @redocly/cli@latest lint openapi/openapi.yaml --format=stylish
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # gitleaks CLI (MIT); the gitleaks-action needs a license for organization repositories
+      - name: gitleaks
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --verbose --exit-code 1

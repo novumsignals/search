@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.novumsearch/search",
+  "title": "Novum Search",
+  "description": "Search the newest websites on the internet: new products, startups, businesses and dev tools.",
+  "websiteUrl": "https://novumsearch.com",
+  "repository": { "url": "https://github.com/novumsignals/search", "source": "github", "subfolder": "packages/mcp" },
+  "version": "0.1.0",
+  "icons": [{ "src": "https://raw.githubusercontent.com/novumsignals/search/main/assets/icon.png", "mimeType": "image/png", "sizes": ["512x512"] }],
+  "remotes": [
+    { "type": "streamable-http", "url": "https://novumsearch.com/mcp" },
+    { "type": "streamable-http", "url": "https://novumsearch.com/mcp/oauth" }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "novum-search-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}

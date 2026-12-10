@@ -1,0 +1,50 @@
+# Publishes packages/python to PyPI with trusted publishing (no token). Manual only: run it from the Actions tab
+# after bumping src/novum_search/_version.py and CHANGELOG.md. Configure once on PyPI: project novum-search →
+# Publishing → add GitHub publisher (owner novumsignals, repo search, workflow release-pypi.yml, environment pypi).
+name: Release Python
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_version:
+        description: "Version being released (must match _version.py)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e '.[dev]'
+      - run: ruff check . && mypy && pytest -q
+      - name: Version check
+        run: |
+          v=$(python -c "import novum_search; print(novum_search.__version__)")
+          test "$v" = "${{ inputs.confirm_version }}" || { echo "version $v != input"; exit 1; }
+      - run: python -m build && twine check dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: packages/python/dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

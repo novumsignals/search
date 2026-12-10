@@ -1,0 +1,23 @@
+name: Bug report
+description: Something in the SDKs, CLI, MCP adapter or plugins doesn't work
+labels: [bug]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options: [Python SDK, TypeScript SDK, CLI, MCP (hosted), MCP (local adapter), Claude plugin, ChatGPT/Codex plugin, Skills, Docs]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Include the command or code, the output and the error message.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      placeholder: "novum-search 0.1.0, Python 3.12 / Node 22, macOS"
