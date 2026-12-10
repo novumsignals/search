@@ -2,6 +2,13 @@ import type { SearchResponse, SearchResult, Website } from "./types.js";
 
 export type Format = "text" | "json" | "jsonl" | "md" | "csv";
 
+/** Removes control characters (ANSI / OSC escape sequences etc.) from third-party text before it reaches a
+ * terminal; keeps newlines when `keepNewlines`. */
+export function clean(s: string | null | undefined, keepNewlines = false): string {
+  const t = String(s ?? "").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "");
+  return keepNewlines ? t : t.replace(/\n/g, " ");
+}
+
 const date = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : "");
 
 export interface Style {
@@ -40,7 +47,7 @@ export function header(res: Omit<SearchResponse, "raw" | "results">, shown: numb
   if (res.similar) parts.push(`similar to ${res.similar.domain}`);
   if (res.location) parts.push(res.location.fallback ? `nothing in ${res.location.label}, showing everywhere` : `in ${res.location.label}`);
   parts.push(...res.filters);
-  return parts.join(" · ");
+  return clean(parts.join(" · "));
 }
 
 export function text(results: SearchResult[], startAt: number, s: Style): string {
@@ -53,9 +60,9 @@ export function text(results: SearchResult[], startAt: number, s: Style): string
         .filter(Boolean)
         .join(" · ");
       return [
-        `${s.dim(`${n}.`)} ${s.bold(r.name)} ${s.dim("—")} ${s.green(r.domain)}`,
-        r.summary ? `${pad}${r.summary}` : "",
-        `${pad}${s.cyan(r.url)}${dates ? s.dim(` · ${dates}`) : ""}`,
+        `${s.dim(`${n}.`)} ${s.bold(clean(r.name))} ${s.dim("—")} ${s.green(clean(r.domain))}`,
+        r.summary ? `${pad}${clean(r.summary)}` : "",
+        `${pad}${s.cyan(clean(r.url))}${dates ? s.dim(` · ${clean(dates)}`) : ""}`,
       ]
         .filter(Boolean)
         .join("\n");
@@ -63,17 +70,23 @@ export function text(results: SearchResult[], startAt: number, s: Style): string
     .join("\n\n");
 }
 
-const mdCell = (s: string) => s.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+/** Third-party text as inert Markdown: no links, images, HTML or table breaks. */
+export const mdCell = (s: string) =>
+  clean(s.replace(/\r?\n/g, " ")).replace(/[\\`*_{}[\]()<>#!|~]/g, (c) => `\\${c}`);
+/** Only https URLs of plain hostnames go into Markdown link targets. */
+const mdUrl = (u: string) => (/^https:\/\/[a-z0-9.-]+$/i.test(u) ? u : encodeURI(clean(u)).replace(/[()]/g, (c) => (c === "(" ? "%28" : "%29")));
 
 export function markdown(results: SearchResult[]): string {
   const rows = results.map(
-    (r) => `| [${mdCell(r.name)}](${r.url}) | ${mdCell(r.summary)} | ${date(r.discoveredAt)} | ${date(r.registeredAt)} |`,
+    (r) => `| [${mdCell(r.name)}](${mdUrl(r.url)}) | ${mdCell(r.summary)} | ${date(r.discoveredAt)} | ${date(r.registeredAt)} |`,
   );
   return ["| Website | Summary | Discovered | Registered |", "|---|---|---|---|", ...rows].join("\n");
 }
 
 const csvCell = (v: unknown) => {
-  const s = v === null || v === undefined ? "" : String(v);
+  let s = v === null || v === undefined ? "" : clean(String(v), true);
+  // spreadsheet formula injection: text from websites must never start a formula
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
@@ -101,7 +114,10 @@ export function websiteText(w: Website, s: Style): string {
     ["Registered", date(w.registeredAt) || undefined],
     ["Note", w.locked ? w.message ?? "Discovered recently: details are not available." : undefined],
   ];
-  return [s.bold(`${w.name} — ${w.domain}`), ...lines.filter(([, v]) => v).map(([k, v]) => `${s.dim(`${k}:`.padEnd(21))}${v}`)].join(
+  return [
+    s.bold(clean(`${w.name} — ${w.domain}`)),
+    ...lines.filter(([, v]) => v).map(([k, v]) => `${s.dim(`${k}:`.padEnd(21))}${clean(v)}`),
+  ].join(
     "\n",
   );
 }
@@ -118,5 +134,5 @@ export function websiteMarkdown(w: Website): string {
     ["Registered", date(w.registeredAt) || undefined],
     ["Note", w.locked ? w.message ?? "Discovered recently: details are not available." : undefined],
   ];
-  return [`### [${w.name}](${w.url})`, "", ...rows.filter(([, v]) => v).map(([k, v]) => `- **${k}:** ${mdCell(v ?? "")}`)].join("\n");
+  return [`### [${mdCell(w.name)}](${mdUrl(w.url)})`, "", ...rows.filter(([, v]) => v).map(([k, v]) => `- **${k}:** ${mdCell(v ?? "")}`)].join("\n");
 }

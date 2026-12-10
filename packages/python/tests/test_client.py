@@ -8,6 +8,7 @@ from novum_search import (
     BadRequestError,
     NotFoundError,
     Novum,
+    NovumError,
     QuotaExceededError,
     RateLimitError,
     ServerError,
@@ -257,3 +258,21 @@ def test_hidden_and_locked(search_body):
     rec = Recorder([ok(locked)])
     site = client(rec).website("new.ai")
     assert site.locked and site.upgrade_url and site.summary == ""
+
+
+def test_api_key_needs_https(monkeypatch):
+    monkeypatch.delenv("NOVUM_SEARCH_API_KEY", raising=False)
+    with pytest.raises(NovumError, match="unencrypted"):
+        Novum(api_key="nsk_x", base_url="http://novumsearch.com")
+    with pytest.raises(NovumError, match="unencrypted"):
+        Novum(api_key="nsk_x", base_url="ftp://example.com")
+    assert Novum(api_key="nsk_x", base_url="http://localhost:8080").authenticated
+    assert Novum(api_key="nsk_x", base_url="http://127.0.0.1:8080").authenticated
+    assert not Novum(base_url="http://novumsearch.com").authenticated  # anonymous over http is allowed
+
+
+def test_api_key_not_in_public_attributes():
+    c = Novum(api_key="nsk_secret")
+    assert "nsk_secret" not in repr(c)
+    assert not any("nsk_secret" in repr(v) for k, v in vars(c).items() if not k.startswith("_"))
+    assert not hasattr(c, "headers")

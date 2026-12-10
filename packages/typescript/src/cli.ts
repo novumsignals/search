@@ -9,7 +9,7 @@ import {
   RateLimitError,
   ServerError,
 } from "./errors.js";
-import { ansi, csv, type Format, header, markdown, plain, publicResponse, text, websiteMarkdown, websiteText } from "./format.js";
+import { ansi, clean, csv, type Format, header, markdown, plain, publicResponse, text, websiteMarkdown, websiteText } from "./format.js";
 import type { DiscoveredWithin, FilterField, RegisteredWithin, SearchResponse, SearchResult } from "./types.js";
 import { VERSION } from "./version.js";
 
@@ -75,7 +75,7 @@ interface Io {
 class UsageError extends Error {}
 
 function fail(io: Io, message: string, code: number): number {
-  io.err(`novum-search: ${message}`);
+  io.err(`novum-search: ${clean(message, true)}`);
   return code;
 }
 
@@ -154,7 +154,7 @@ export async function run(argv: string[], io: Io, client?: Novum): Promise<numbe
       if (format === "json") io.out(JSON.stringify(values, null, 2));
       else if (format === "jsonl") for (const v of values) io.out(JSON.stringify(v));
       else if (format === "csv") io.out(["value,label,count", ...values.map((v) => `${JSON.stringify(v.value)},${JSON.stringify(v.label)},${v.count ?? ""}`)].join("\n"));
-      else for (const v of values) io.out(`${v.value}${v.count !== null ? style.dim(`  (${v.count})`) : ""}`);
+      else for (const v of values) io.out(`${clean(v.value)}${v.count !== null ? style.dim(`  (${v.count})`) : ""}`);
       return values.length ? EXIT.OK : EXIT.NO_RESULTS;
     }
 
@@ -205,7 +205,7 @@ export async function run(argv: string[], io: Io, client?: Novum): Promise<numbe
     }
     const meta = first!;
     if (meta.similar?.failed) {
-      io.err(`novum-search: could not read ${meta.similar.domain}; nothing to compare with`);
+      io.err(`novum-search: could not read ${clean(meta.similar.domain)}; nothing to compare with`);
       return EXIT.NO_RESULTS;
     }
     const { raw: _raw, results: _r, ...rest } = meta;
@@ -221,10 +221,10 @@ export async function run(argv: string[], io: Io, client?: Novum): Promise<numbe
     }
     if (meta.hidden && meta.hidden.count > 0 && format !== "json") {
       io.err(
-        style.dim(
+        style.dim(clean(
           `\n${meta.hidden.message ?? `${meta.hidden.count} newer websites (last ${meta.hidden.newerThanDays} days) were left out.`}` +
             (meta.hidden.upgradeUrl && !(meta.hidden.message ?? "").includes(meta.hidden.upgradeUrl) ? ` ${meta.hidden.upgradeUrl}` : ""),
-        ),
+        true)),
       );
     }
     return results.length ? EXIT.OK : EXIT.NO_RESULTS;

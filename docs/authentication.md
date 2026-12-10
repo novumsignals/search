@@ -175,4 +175,5 @@ Need higher limits? Write to us through the contact on
 Use of the service is subject to the [terms](https://novumsearch.com/search/terms) and the
 [privacy policy](https://novumsearch.com/search/privacy). Queries are logged to run and improve the service (see the
 privacy policy); do not put personal or confidential data in queries. Keep your API keys secret: calls made with your
-key count as yours.
+key count as yours. The SDKs, CLI and MCP adapter send a key only over `https://` (or `http://localhost`); with any
+other base URL they refuse to start instead of sending it in clear text.

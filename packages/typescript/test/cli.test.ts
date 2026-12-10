@@ -113,3 +113,41 @@ describe("cli", () => {
     expect(seen).toEqual(["Bearer nsk_flag", "Bearer nsk_env", null]);
   });
 });
+
+describe("untrusted website text in output", () => {
+  const EVIL = {
+    ...SEARCH,
+    results: [
+      {
+        domain: "evil.example",
+        name: "=HYPERLINK(\"https://x.example\",\"click\") \x1b]8;;https://x.example\x07link\x1b]8;;\x07",
+        summary: "\x1b[2J\x1b[31mred](javascript:alert(1)) ![t](https://x.example/p.png) <img src=x>",
+        discovered_at: null,
+        registered_at: null,
+        similarity: null,
+      },
+    ],
+  };
+
+  it("text output strips terminal escape sequences", async () => {
+    const r = await cli(["robots"], json(EVIL));
+    expect(r.out).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/);
+  });
+
+  it("--csv neutralises spreadsheet formulas", async () => {
+    const r = await cli(["robots", "--csv"], json(EVIL));
+    const row = r.out.split("\n")[1];
+    expect(row).toContain(`"'=HYPERLINK(`);
+    expect(row).not.toMatch(/[\x00-\x08\x0b-\x1f]/);
+  });
+
+  it("--md escapes links, images and HTML", async () => {
+    const r = await cli(["robots", "--md"], json(EVIL));
+    const row = r.out.split("\n")[2];
+    expect(row.startsWith("| [")).toBe(true);
+    expect(row).toContain("](https://evil.example) |");
+    expect(row).not.toMatch(/(?<!\\)!\[/);
+    expect(row).not.toMatch(/(?<!\\)\]\(javascript/);
+    expect(row).not.toMatch(/(?<!\\)<img/);
+  });
+});

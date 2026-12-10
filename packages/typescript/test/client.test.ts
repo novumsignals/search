@@ -220,3 +220,13 @@ describe("left-out websites in responses", () => {
     expect(site.message).toBe("Discovered recently");
   });
 });
+
+describe("api key transport", () => {
+  it("refuses to send a key over plain http, except to localhost", () => {
+    expect(() => new Novum({ apiKey: "nsk_x", baseUrl: "http://novumsearch.com" })).toThrow(/unencrypted/);
+    expect(() => new Novum({ apiKey: "nsk_x", baseUrl: "not a url" })).toThrow(/unencrypted/);
+    expect(new Novum({ apiKey: "nsk_x", baseUrl: "http://localhost:8080" }).authenticated).toBe(true);
+    expect(new Novum({ apiKey: "nsk_x", baseUrl: "http://127.0.0.1:8080" }).authenticated).toBe(true);
+    expect(new Novum({ apiKey: "", baseUrl: "http://novumsearch.com" }).authenticated).toBe(false);
+  });
+});

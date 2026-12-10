@@ -139,6 +139,12 @@ def _backoff(attempt: int, error: Exception, max_wait: float) -> Optional[float]
     return None
 
 
+def _secure(base_url: str) -> bool:
+    """True for https:// URLs and for http:// on the local machine."""
+    url = httpx.URL(base_url)
+    return url.scheme == "https" or (url.scheme == "http" and url.host in ("localhost", "127.0.0.1", "::1"))
+
+
 class _Base:
     def __init__(
         self,
@@ -155,15 +161,20 @@ class _Base:
         self.max_retries = max(0, int(max_retries))
         self.max_retry_wait = max_retry_wait
         ua = f"novum-search-python/{__version__}"
-        self.headers = {"Accept": "application/json", "User-Agent": f"{user_agent} {ua}" if user_agent else ua}
+        self._headers = {"Accept": "application/json", "User-Agent": f"{user_agent} {ua}" if user_agent else ua}
         key = (api_key if api_key is not None else os.environ.get("NOVUM_SEARCH_API_KEY") or "").strip()
         if key:
-            self.headers["Authorization"] = f"Bearer {key}"
+            if not _secure(self.base_url):
+                raise NovumError(
+                    f"Refusing to send the API key over an unencrypted connection ({self.base_url}): use an https:// "
+                    "base URL (http:// is allowed only for localhost)"
+                )
+            self._headers["Authorization"] = f"Bearer {key}"
 
     @property
     def authenticated(self) -> bool:
         """True when the client sends an API key."""
-        return "Authorization" in self.headers
+        return "Authorization" in self._headers
 
     def __repr__(self) -> str:  # never show the key
         return f"{type(self).__name__}(base_url={self.base_url!r}, authenticated={self.authenticated})"
@@ -222,7 +233,7 @@ class Novum(_Base):
                     response = self._http.get(
                         self.base_url + path,
                         params=httpx.QueryParams(cast(Any, params)),
-                        headers=self.headers,
+                        headers=self._headers,
                         timeout=self.timeout,
                     )
                 except httpx.TimeoutException as e:
@@ -368,7 +379,7 @@ class AsyncNovum(_Base):
                     response = await self._http.get(
                         self.base_url + path,
                         params=httpx.QueryParams(cast(Any, params)),
-                        headers=self.headers,
+                        headers=self._headers,
                         timeout=self.timeout,
                     )
                 except httpx.TimeoutException as e:

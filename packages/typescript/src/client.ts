@@ -186,6 +186,16 @@ const sleep = (ms: number, signal?: AbortSignal) =>
     });
   });
 
+/** True for https:// URLs and for http:// on the local machine. */
+function isSecure(baseUrl: string): boolean {
+  try {
+    const u = new URL(baseUrl);
+    return u.protocol === "https:" || (u.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname));
+  } catch {
+    return false;
+  }
+}
+
 function env(name: string): string | undefined {
   const g = globalThis as { process?: { env?: Record<string, string | undefined> } };
   return g.process?.env?.[name] || undefined;
@@ -212,6 +222,10 @@ export class Novum {
   constructor(options: ClientOptions = {}) {
     this.#apiKey = (options.apiKey ?? env("NOVUM_SEARCH_API_KEY") ?? "").trim() || undefined;
     this.baseUrl = (options.baseUrl ?? env("NOVUM_SEARCH_BASE_URL") ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+    if (this.#apiKey !== undefined && !isSecure(this.baseUrl))
+      throw new NovumError(
+        `Refusing to send the API key over an unencrypted connection (${this.baseUrl}): use an https:// base URL (http:// is allowed only for localhost)`,
+      );
     this.timeout = options.timeout ?? 30_000;
     this.maxRetries = Math.max(0, options.maxRetries ?? 2);
     this.maxRetryWait = options.maxRetryWait ?? 60_000;
