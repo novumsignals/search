@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_version:
-        description: "Version being released (must match _version.py)"
+        description: "Version being released, e.g. 0.1.0 (must match _version.py)"
         required: true
 
 permissions:
@@ -31,7 +31,9 @@ jobs:
           CONFIRM_VERSION: ${{ inputs.confirm_version }}
         run: |
           v=$(python -c "import novum_search; print(novum_search.__version__)")
-          test "$v" = "$CONFIRM_VERSION" || { echo "version $v != input"; exit 1; }
+          want=$(printf '%s' "$CONFIRM_VERSION" | tr -d '[:space:]'); want=${want#v}
+          echo "package version: $v, confirmed: $want"
+          test "$v" = "$want" || { echo "::error::package version $v != confirmed version '$CONFIRM_VERSION'"; exit 1; }
       - run: python -m build && twine check dist/*
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

@@ -12,7 +12,7 @@ on:
         options: [novum-search, novum-search-mcp]
         required: true
       confirm_version:
-        description: "Version being released (must match package.json)"
+        description: "Version being released, e.g. 0.1.0 (must match package.json)"
         required: true
 
 permissions:
@@ -45,7 +45,9 @@ jobs:
           CONFIRM_VERSION: ${{ inputs.confirm_version }}
         run: |
           v=$(node -p "require('./packages/' + (process.env.PACKAGE === 'novum-search' ? 'typescript' : 'mcp') + '/package.json').version")
-          test "$v" = "$CONFIRM_VERSION" || { echo "version $v != input"; exit 1; }
+          want=$(printf '%s' "$CONFIRM_VERSION" | tr -d '[:space:]'); want=${want#v}
+          echo "package version: $v, confirmed: $want"
+          test "$v" = "$want" || { echo "::error::package version $v != confirmed version '$CONFIRM_VERSION'"; exit 1; }
       - run: npm publish -w "$PACKAGE" --provenance --access public
         env:
           PACKAGE: ${{ inputs.package }}
